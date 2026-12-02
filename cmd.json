@@ -91,7 +91,6 @@
   {
     "name": "seemoney",
     "description": "Ver el dinero de un usuario.",
-    "default_member_permissions": "8",
     "options": [
       {
         "name": "usuario",
