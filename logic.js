@@ -2177,7 +2177,11 @@ Aquí encontrarás todos los comandos disponibles y una breve explicación de ca
 
 "🎁 **/daily**\nReclama tu recompensa diaria.\n\n" +
 
-"⬆️ **/rankup**\nAsciende al siguiente rango cuando cumplas los requisitos.",
+"⬆️ **/rankup**\nAsciende al siguiente rango cuando cumplas los requisitos.\n\n" +
+
+"🌒 **/market**\nBusca al comerciante nocturno cuando aparezca.\n\n" +
+
+"🤝 **/trade**\nPropón intercambios de monedas y objetos con otros usuarios.",
                 inline: false
             },
 
