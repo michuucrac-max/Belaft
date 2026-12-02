@@ -206,7 +206,8 @@ async function discordInfo(i,kind){
  }
  if(kind==="server"){
   const g=i.guild,owner=await g.fetchOwner().catch(()=>null),created=Math.floor(g.createdTimestamp/1000);
-  const embed=new EmbedBuilder().setColor(0x6650a4).setTitle("🌐 "+g.name).setThumbnail(g.iconURL({size:512})).addFields({name:"👥 Miembros",value:fmt(g.memberCount),inline:true},{name:"💬 Canales",value:fmt(g.channels.cache.size),inline:true},{name:"🎭 Roles",value:fmt(g.roles.cache.size),inline:true},{name:"👑 Propietario",value:owner?owner.user.tag:"No disponible",inline:true},{name:"📅 Creado",value:"<t:"+created+":D>",inline:true},{name:"🆔 ID",value:g.id,inline:true});
+  const embed=new EmbedBuilder().setColor(0x6650a4).setTitle("🌐 "+g.name).addFields({name:"👥 Miembros",value:fmt(g.memberCount),inline:true},{name:"💬 Canales",value:fmt(g.channels.cache.size),inline:true},{name:"🎭 Roles",value:fmt(g.roles.cache.size),inline:true},{name:"👑 Propietario",value:owner?owner.user.tag:"No disponible",inline:true},{name:"📅 Creado",value:"<t:"+created+":D>",inline:true},{name:"🆔 ID",value:g.id,inline:true});
+  const guildIcon=g.iconURL({size:512});if(guildIcon)embed.setThumbnail(guildIcon);
   return i.reply({embeds:[embed],ephemeral:true});
  }
 }
