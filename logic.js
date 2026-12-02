@@ -1014,7 +1014,8 @@ case "sell_item": {
 
     const basePrice = found.value ?? found.price ?? 0;
 
-    const price = Math.floor(basePrice * user.multiplier);
+    const activeMultiplier = (user.tempMultiplierEnd ?? 0) > Date.now() ? Math.max(user.multiplier ?? 1, user.tempMultiplier ?? 1) : (user.multiplier ?? 1);
+    const price = Math.floor(basePrice * activeMultiplier);
 
     user.money += price;
 
@@ -1029,7 +1030,7 @@ case "sell_item": {
 
 ${found.icon} **${found.name}**
 
-📈 Multiplicador: **x${user.multiplier}**
+📈 Multiplicador efectivo: **x${activeMultiplier}**
 
 Ganaste **${price}** monedas.
 
@@ -2341,9 +2342,10 @@ totalValue += sellValue * amount;
 
 text +=
 `${item.icon} **${item.name}**
+ID: \`${id}\`
 Cantidad: **${amount}**
 Valor base: **${baseValue}**
-📈 Multiplicador: **x${user.multiplier ?? 1}**
+📈 Multiplicador efectivo: **x${activeMultiplier}**
 💰 Valor de venta: **${sellValue}**
 
 `;
