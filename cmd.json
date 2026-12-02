@@ -36,14 +36,6 @@
     "description": "Comprar mejoras usando XP."
   },
   {
-    "name": "inventory",
-    "description": "Ver tu inventario."
-  },
-  {
-    "name": "mymoney",
-    "description": "Ver tus monedas."
-  },
-  {
     "name": "sell",
     "description": "Vender objetos.",
     "options": [
@@ -84,18 +76,6 @@
         "name": "cantidad",
         "description": "Cantidad",
         "type": 4,
-        "required": true
-      }
-    ]
-  },
-  {
-    "name": "seemoney",
-    "description": "Ver el dinero de un usuario.",
-    "options": [
-      {
-        "name": "usuario",
-        "description": "Usuario",
-        "type": 6,
         "required": true
       }
     ]
@@ -191,7 +171,8 @@
   },
   {
     "name": "dashboard",
-    "description": "Abre el panel interactivo de Belaft."
+    "description": "Abre el panel interactivo de Belaft.",
+    "default_member_permissions": "8"
   },
   {
     "name": "market",
@@ -288,5 +269,26 @@
   {
     "name": "crates",
     "description": "Compra y abre cajas con reliquias del Abismo."
+  },
+  {
+    "name": "profile",
+    "description": "Muestra tu perfil de explorador.",
+    "options": [
+      {
+        "name": "usuario",
+        "description": "Perfil de otro miembro (opcional).",
+        "type": 6,
+        "required": false
+      }
+    ]
+  },
+  {
+    "name": "bag",
+    "description": "Consulta tu bolsa de reliquias."
+  },
+  {
+    "name": "setchannelreliquies",
+    "description": "Configura el canal donde aparecen reliquias.",
+    "default_member_permissions": "8"
   }
 ]
