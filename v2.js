@@ -1,4 +1,4 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, EmbedBuilder } from "discord.js";
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, ChannelSelectMenuBuilder, RoleSelectMenuBuilder, ChannelType, ModalBuilder, TextInputBuilder, TextInputStyle, EmbedBuilder } from "discord.js";
 
 const OWNER_ID = "1427297946151551148";
 const STOCK = [
@@ -137,6 +137,47 @@ async function dashboard(i) {
       { label: "Intercambios", value: "trade", emoji: "🤝" }
     ]));
   return i.reply({ embeds: [new EmbedBuilder().setColor(0x554080).setTitle("🌌 Belaft • Panel del explorador").setDescription("Elige una sección para consultar tus sistemas del Abismo.\n\nTus datos y economía son independientes en cada servidor.")], components: [row], ephemeral: true });
+}
+
+
+function guildRanks(ctx,gid){
+ ctx.config.rankSettings??={};const keys=ctx.config.ranks||[];const saved=ctx.config.rankSettings[gid]??(ctx.config.rankSettings[gid]={});
+ for(const key of keys){saved[key]??={name:ctx.config.roles?.[key]||key,roleId:null,cost:Number(ctx.config.rankCosts?.[key]??0),xpRequired:Number(ctx.config.rankXPRequirements?.[key]??0),enabled:true};saved[key].name??=ctx.config.roles?.[key]||key;saved[key].cost=Number(saved[key].cost??ctx.config.rankCosts?.[key]??0);saved[key].xpRequired=Number(saved[key].xpRequired??ctx.config.rankXPRequirements?.[key]??0);saved[key].enabled=saved[key].enabled!==false;}
+ return keys.map(key=>({key,...saved[key]}));
+}
+function adminCheck(i){return Boolean(i.memberPermissions?.has("Administrator")||i.user.id===OWNER_ID);}
+function dashboardRows(ownerId,section,ctx,gid,rankKey){
+ const rows=[];rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("bel_dashboard:"+ownerId).setPlaceholder("🧭 Ir a una sección").addOptions([{label:"Resumen",value:"home",emoji:"🏠"},{label:"Canales",value:"channels",emoji:"📡"},{label:"Rangos",value:"ranks",emoji:"🏆"},{label:"Economía",value:"economy",emoji:"💰"},{label:"Tiendas y mercado",value:"shops",emoji:"🛒"},{label:"Prefijos",value:"prefix",emoji:"⌨️"}])));
+ if(section==="channels"){
+  for(const [key,label,emoji] of [["reliquies","Canal de aparición de reliquias","💎"],["rankup","Canal de anuncios de ascenso","🏆"],["tops","Canal del ranking automático","📊"]])rows.push(new ActionRowBuilder().addComponents(new ChannelSelectMenuBuilder().setCustomId("bel_dash_channel:"+ownerId+":"+key).setPlaceholder(emoji+" "+label).addChannelTypes(ChannelType.GuildText).setMinValues(1).setMaxValues(1)));
+  rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("bel_dash_clear:"+ownerId+":reliquies").setEmoji("🗑️").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("bel_dash_clear:"+ownerId+":rankup").setEmoji("🏆").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("bel_dash_clear:"+ownerId+":tops").setEmoji("📊").setStyle(ButtonStyle.Secondary)));
+ }else if(section==="ranks"){
+  const ranks=guildRanks(ctx,gid);rows.push(new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("bel_dash_rank:"+ownerId).setPlaceholder("🏅 Selecciona el rango que quieres editar").addOptions(ranks.slice(0,25).map(r=>({label:r.name.slice(0,100),value:r.key,description:fmt(r.cost)+" monedas · "+fmt(r.xpRequired)+" XP",emoji:"🏅"})))));
+  const selected=ranks.find(r=>r.key===rankKey)||ranks[0];if(selected){rows.push(new ActionRowBuilder().addComponents(new RoleSelectMenuBuilder().setCustomId("bel_dash_role:"+ownerId+":"+selected.key).setPlaceholder("🎭 Asignar rol de Discord a "+selected.name).setMinValues(1).setMaxValues(1)));rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("bel_dash_rank_edit:"+ownerId+":"+selected.key).setEmoji("✏️").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("bel_dash_roleclear:"+ownerId+":"+selected.key).setEmoji("🗑️").setStyle(ButtonStyle.Secondary),new ButtonBuilder().setCustomId("bel_dash_rank_toggle:"+ownerId+":"+selected.key).setEmoji(selected.enabled?"🟢":"🔴").setStyle(ButtonStyle.Secondary)));}
+ }else if(section==="shops")rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("bel_dash_market_edit:"+ownerId).setEmoji("⚙️").setStyle(ButtonStyle.Primary)));
+ else if(section==="prefix")rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("bel_dash_prefix_edit:"+ownerId).setEmoji("✏️").setStyle(ButtonStyle.Primary)));
+ rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("bel_dash_home:"+ownerId).setEmoji("🏠").setStyle(ButtonStyle.Secondary)));return rows;
+}
+async function dashboardPanel(i,ctx,section="home",rankKey=null,update=false){
+ const gid=i.guild.id,owner=i.user.id,channels=ctx.config.channels?.[gid]||{};let title="🌌 Belaft · Panel de administración",description="Centro de configuración del servidor. Elegí una categoría para administrar los sistemas de economía y progresión.\\n\\n🔒 Panel privado para administradores.";
+ const embed=new EmbedBuilder().setColor(0x554080);
+ if(section==="channels"){title="📡 Belaft · Canales";description="💎 Aparición de reliquias: "+(channels.reliquies?"<#"+channels.reliquies+">":"No configurado")+"\\n🏆 Anuncios de ascenso: "+(channels.rankup?"<#"+channels.rankup+">":"No configurado")+"\\n📊 Ranking automático: "+(channels.tops?"<#"+channels.tops+">":"No configurado")+"\\n\\nSeleccioná cada canal. Los cambios se guardan por separado para este servidor.";}
+ else if(section==="ranks"){title="🏆 Belaft · Rangos";const ranks=guildRanks(ctx,gid),selected=ranks.find(r=>r.key===rankKey)||ranks[0];description="Rangos editables:\\n"+ranks.map(r=>(r.enabled?"🟢":"🔴")+" **"+r.name+"** — "+fmt(r.cost)+" monedas · "+fmt(r.xpRequired)+" XP"+(r.roleId?" · <@&"+r.roleId+">":" · Sin rol asignado")).join("\\n");if(selected)description+="\\n\\nEditando: **"+selected.name+"**\\nCosto: "+fmt(selected.cost)+" monedas\\nXP requerido: "+fmt(selected.xpRequired)+"\\nRol: "+(selected.roleId?"<@&"+selected.roleId+">":"No asignado")+"\\nEstado: "+(selected.enabled?"Activado":"Desactivado")+"\\n\\nElegí el rango, asigná su rol y usa ✏️ para editar nombre, costo y XP.";}
+ else if(section==="economy"){title="💰 Belaft · Economía";description="Los saldos, XP, bolsas y compras se guardan por servidor.\\n\\n/setmoney — establecer saldo de un miembro.\\n/setxp — establecer experiencia.\\n/setrank y /delrank — administrar rangos de miembros.\\n\\nLos datos personales de jugadores no aparecen en este panel.";}
+ else if(section==="shops"){title="🛒 Belaft · Tiendas y mercado";const chance=Number(ctx.config.merchant?.spawnChances?.[gid]??ctx.config.merchant?.spawnChance??0.003),zone=ctx.config.merchant?.timeZones?.[gid]||"America/Bogota";description="Mercado negro: "+(ctx.config.merchant?.nightOnly===false?"Horario libre":"Solo de noche")+"\\nProbabilidad por mensaje: "+(chance*100).toFixed(2)+"%\\nZona horaria: "+zone+"\\nDuración de aparición: 10 minutos\\n\\nUsá ⚙️ para editar probabilidad y zona horaria.";}
+ else if(section==="prefix"){title="⌨️ Belaft · Prefijos";const prefixes=ctx.config.prefixes?.[gid]||["f:","f!"];description="Prefijos actuales: "+prefixes.map(p=>"["+p+"]").join(", ")+"\\n\\nUsá ✏️ para agregar o quitar un prefijo. La configuración es independiente por servidor.";}
+ embed.setTitle(title).setDescription(description).setFooter({text:"Belaft · Configuración independiente por servidor"});
+ const payload={embeds:[embed],components:dashboardRows(owner,section,ctx,gid,rankKey),ephemeral:true};return update?i.update(payload):i.reply(payload);
+}
+async function rankupV2(i,ctx){
+ const gid=i.guild.id,u=ctx.getUser(gid,i.user.id),ranks=guildRanks(ctx,gid),member=await i.guild.members.fetch(i.user.id).catch(()=>null);if(!member)return err(i,"No pude obtener tu miembro del servidor.");
+ let index=Number(u.rank)||0;for(let n=ranks.length-1;n>=0;n--){const r=ranks[n],role=r.roleId?i.guild.roles.cache.get(r.roleId):i.guild.roles.cache.find(z=>z.name.toLowerCase()===r.name.toLowerCase());if(role&&member.roles.cache.has(role.id)){index=n;break;}}
+ if(index>=ranks.length-1)return err(i,"🏆 Ya alcanzaste el rango máximo disponible.");const next=ranks[index+1];if(!next||!next.enabled)return err(i,"⛔ El siguiente rango está desactivado por la administración.");
+ const role=next.roleId?i.guild.roles.cache.get(next.roleId):i.guild.roles.cache.find(z=>z.name.toLowerCase()===next.name.toLowerCase());if(!role)return err(i,"El rango **"+next.name+"** todavía no tiene un rol asignado. Configuralo en /dashboard → Rangos.");if(role.managed||role.position>=i.guild.members.me.roles.highest.position)return err(i,"El bot no puede asignar ese rol. Revisá la posición de su rol.");
+ const cost=Math.max(0,Number(next.cost)||0),xp=Math.max(0,Number(next.xpRequired)||0);if(u.xp<xp)return err(i,"⭐ Necesitás "+fmt(xp)+" XP. Tenés "+fmt(u.xp)+".");if(u.money<cost)return err(i,"💰 Necesitás "+fmt(cost)+" monedas. Tu saldo es "+fmt(u.money)+".");
+ await member.roles.add(role,"Ascenso comprado en Belaft");const old=ranks[index],oldRole=old?(old.roleId?i.guild.roles.cache.get(old.roleId):i.guild.roles.cache.find(z=>z.name.toLowerCase()===old.name.toLowerCase())):null;if(oldRole&&oldRole.id!==role.id)await member.roles.remove(oldRole,"Actualización de rango en Belaft").catch(()=>{});
+ u.money-=cost;u.rank=index+1;u.rankKey=next.key;ctx.saveStatus();const channelId=ctx.config.channels?.[gid]?.rankup;if(channelId){const ch=await i.guild.channels.fetch(channelId).catch(()=>null);if(ch?.isTextBased())await ch.send({content:"🎉 "+i.user+" ha comprado un nuevo rango.",embeds:[new EmbedBuilder().setColor(0x8e75d5).setTitle("🏆 ¡Ascenso conseguido!").setDescription(i.user+" ha avanzado en su expedición por el Abismo.").setThumbnail(i.user.displayAvatarURL({size:512})).addFields({name:"🎖️ Nuevo rango",value:next.name,inline:true},{name:"💰 Precio",value:fmt(cost)+" monedas",inline:true})],allowedMentions:{users:[i.user.id]}}).catch(()=>{});}
+ return i.reply({embeds:[new EmbedBuilder().setColor(0x8e75d5).setTitle("🎉 ¡Nuevo rango!").setDescription("Ahora tu rango es **"+next.name+"**.").addFields({name:"💰 Gastado",value:fmt(cost),inline:true},{name:"🪙 Saldo restante",value:fmt(u.money),inline:true})],ephemeral:true});
 }
 
 const RARITY={class4:{name:"Común",emoji:"⚪",color:0x9aa0a6},class3:{name:"Poco común",emoji:"🟢",color:0x57f287},class2:{name:"Rara",emoji:"🔵",color:0x3498db},class1:{name:"Épica",emoji:"🟣",color:0x9b59b6},special:{name:"Legendaria",emoji:"🟠",color:0xe67e22},ultra:{name:"Mítica",emoji:"🌟",color:0xf1c40f}};
