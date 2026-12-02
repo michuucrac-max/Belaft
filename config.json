@@ -5,7 +5,8 @@
         "spawnChance": 0.003,
         "timeZones": {},
         "guilds": {},
-        "cooldowns": {}
+        "cooldowns": {},
+        "spawnChances": {}
     },
     "ranks": [
         "bell",
@@ -49,5 +50,6 @@
         "silbato_lunar": 2500,
         "silbato_negro": 10000,
         "silbato_blanco": 50000
-    }
+    },
+    "rankSettings": {}
 }
