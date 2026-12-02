@@ -122,6 +122,18 @@ async function buyShop(i,ctx){
   if(u.xp<price)return err(i,"Necesitas "+price.toLocaleString("es-CO")+" XP.");
   u.xp-=price;u.multiplier=m;ctx.saveStatus();return i.update({content:"✨ Nareh te entregó el multiplicador permanente x"+m+".",components:[],embeds:[]});
 }
+async function dashboard(i) {
+  const row = new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
+    .setCustomId("bel_dashboard")
+    .setPlaceholder("Selecciona una sección")
+    .addOptions([
+      { label: "Economía", value: "economy", emoji: "💰" },
+      { label: "Progreso y rangos", value: "progress", emoji: "🏆" },
+      { label: "Tiendas y mercado", value: "shops", emoji: "🛒" },
+      { label: "Intercambios", value: "trade", emoji: "🤝" }
+    ]));
+  return i.reply({ embeds: [new EmbedBuilder().setColor(0x554080).setTitle("🌌 Belaft • Panel del explorador").setDescription("Elige una sección para consultar tus sistemas del Abismo.\n\nTus datos y economía son independientes en cada servidor.")], components: [row], ephemeral: true });
+}
 export async function handleV2Slash(i,ctx){
   if(!i.isChatInputCommand()||!i.guild)return false;
   switch(i.commandName){
@@ -129,6 +141,7 @@ export async function handleV2Slash(i,ctx){
     case "trade":await trade(i,ctx);return true;
     case "daily":await daily(i,ctx);return true;
     case "shop":await shop(i,ctx);return true;
+    case "dashboard":await dashboard(i);return true;
     case "prefix":{
       if(!i.memberPermissions?.has("Administrator")&&i.user.id!==OWNER_ID){await err(i,"Solo administradores pueden configurar prefijos.");return true;}
       ensure(ctx,i.guild.id);const action=i.options.getString("accion",true),value=i.options.getString("prefijo"),list=ctx.config.prefixes[i.guild.id];
@@ -141,6 +154,17 @@ export async function handleV2Slash(i,ctx){
   }
 }
 export async function handleV2Component(i,ctx){
+  if(i.isStringSelectMenu() && i.customId==="bel_dashboard"){
+    const u=ctx.getUser(i.guild.id,i.user.id), section=i.values[0];
+    const pages={
+      economy:"💰 Balance: **"+u.money.toLocaleString("es-CO")+"** monedas\n⭐ XP: **"+u.xp.toLocaleString("es-CO")+"**\n📈 Multiplicador: x"+(u.multiplier??1),
+      progress:"🏆 Rango actual: "+(u.rank??0)+"\n💎 Reliquias: "+(u.stats?.reliquies??0)+"\n📦 Objetos vendidos: "+(u.stats?.sold??0),
+      shops:"🛒 Tienda normal: **/shop**\n🌒 Mercado negro: "+(open(ctx,i.guild.id)?"disponible":"no encontrado; aparece de noche y rara vez")+". Usa **/market** cuando esté abierto.",
+      trade:"🤝 Usa **/trade** para crear una propuesta con monedas y objetos. El destinatario debe aceptarla antes de que se transfiera nada."
+    };
+    await i.update({embeds:[new EmbedBuilder().setColor(0x554080).setTitle("🌌 Belaft • "+section.toUpperCase()).setDescription(pages[section]||"Sección desconocida.")],components:[]});
+    return true;
+  }
   if(i.isStringSelectMenu()){if(i.customId==="bm_buy"){await buyMarket(i,ctx);return true;}if(i.customId==="bm_sell"){await sellMarket(i,ctx);return true;}if(i.customId==="shop_v2_buy"){await buyShop(i,ctx);return true;}}
   if(i.isButton()){if(i.customId.startsWith("trade_accept:")){await tradeResponse(i,ctx,true);return true;}if(i.customId.startsWith("trade_reject:")){await tradeResponse(i,ctx,false);return true;}}
   return false;
