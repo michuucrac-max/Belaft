@@ -37,9 +37,16 @@
     "rankCosts": {
         "silbato_rojo": 500,
         "silbato_azul": 25000,
-        "silbato_lunar": 10000,
-        "silbato_negro": 35000,
+        "silbato_lunar": 50000,
+        "silbato_negro": 100000,
         "silbato_blanco": 99999999,
         "narehate": 0
+    },
+    "rankXPRequirements": {
+        "silbato_rojo": 0,
+        "silbato_azul": 500,
+        "silbato_lunar": 2500,
+        "silbato_negro": 10000,
+        "silbato_blanco": 50000
     }
 }
