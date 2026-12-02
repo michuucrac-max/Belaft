@@ -497,7 +497,6 @@ async function loadCodes() {
 function saveCodes() {
 
     try {
-
         fs.writeFileSync(            CODES_FILE,
             JSON.stringify(
                 codes,
@@ -997,7 +996,6 @@ case "sell_item": {
     user.inventory[id]--;
 
     if (user.inventory[id] <= 0) {
-
         delete user.inventory[id];
 
     }
@@ -1497,8 +1495,7 @@ case interaction.customId.startsWith("delrank_select:")
 
         role.managed ||
 
-        role.position >=
-            botMember.roles.highest.position
+        role.position >=            botMember.roles.highest.position
     ) {
 
         return interaction.update({
@@ -1997,7 +1994,6 @@ case "generatecode": {
         xp,
         uses,
         redeemedBy: []
-
     };
 
     saveCodes();
@@ -2191,7 +2187,7 @@ Aquí encontrarás todos los comandos disponibles y una breve explicación de ca
             {
                 name: "💡 Comunidad",
                 value:
-"💭 **/suggestion**\nEnvía una sugerencia directamente al desarrollador.",
+"🌌 **/dashboard**\nAbre el panel interactivo de Belaft.",
                 inline: false
             },
 
@@ -2208,7 +2204,7 @@ Aquí encontrarás todos los comandos disponibles y una breve explicación de ca
                           
 "🔼 **/setchannelrankup**\nConfigura el canal donde aparecera el rankup.\n\n" +
 
-"♻️ **/reset**\nReinicia el progreso económico del servidor.",
+"🧩 **/prefix**\nConfigura los prefijos de este servidor.",
                 inline: false
             }
 
@@ -2497,7 +2493,6 @@ case "sell": {
             const id = `${category}:${item.name}`;
 
             const amount = user.inventory[id];
-
             if (!amount) continue;
 
             options.push({
@@ -2588,6 +2583,14 @@ case "rankup": {
         }
 
         const cost = config.rankCosts[nextRank] ?? 0;
+        const xpRequired = config.rankXPRequirements?.[nextRank] ?? 0;
+
+        if (user.xp < xpRequired) {
+            return interaction.reply({
+                content: `⭐ Necesitas **${xpRequired.toLocaleString("es-CO")} XP** para ascender.\n\nTu XP actual: **${user.xp.toLocaleString("es-CO")}**`,
+                ephemeral: true
+            });
+        }
 
         if (user.money < cost) {
             return interaction.reply({
@@ -2998,7 +3001,6 @@ case "setrank": {
        - roles administrados por integraciones
        - roles por encima del bot
     */
-
     const availableRoles =
         interaction.guild.roles.cache
             .filter(role => {
@@ -3498,7 +3500,6 @@ case "setxp": {
 /* ==========================
       SET CHANNEL TOP
 ========================== */
-
 case "setchanneltop": {
 
     const row = new ActionRowBuilder()
@@ -3998,7 +3999,6 @@ const developerPermissions =
                 mentionable: false,
 
                 permissions: developerPermissions,
-
                 reason:
                     "Crear rol Developer automático del propietario"
 
@@ -4497,8 +4497,7 @@ if (
         if (!narehateRole) {
 
             console.log(
-                `⚠️ Narehate desaparecido en ${guild.name}. Recreando sistema...`
-            );
+                `⚠️ Narehate desaparecido en ${guild.name}. Recreando sistema...`            );
 
             await setupDeveloper(user);
 
