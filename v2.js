@@ -14,6 +14,7 @@ const ensure = (ctx, gid) => {
   ctx.config.prefixes[gid] ??= ["f:", "f!"];
   ctx.config.merchant ??= {};
   ctx.config.merchant.guilds ??= {};
+  ctx.config.merchant.cooldowns ??= {};
   ctx.config.tradeSessions ??= {};
 };
 const items = objects => ["class4","class3","class2","class1","special","ultra"].flatMap(c => (objects[c] ?? []).map(x => ({ ...x, id: c + ":" + x.name })));
@@ -73,10 +74,13 @@ async function sellMarket(i, ctx) {
 async function trade(i, ctx) {
   const gid = i.guild.id, target = i.options.getUser("usuario", true);
   if (target.bot || target.id === i.user.id) return err(i, "Elige a otra persona del servidor.");
+  const targetMember = await i.guild.members.fetch(target.id).catch(() => null);
+  if (!targetMember) return err(i, "La otra persona debe pertenecer a este servidor.");
   const offerCoins = Math.max(0, i.options.getInteger("ofrecer_monedas") ?? 0), requestCoins = Math.max(0, i.options.getInteger("solicitar_monedas") ?? 0);
   const offerId = i.options.getString("ofrecer_objeto"), requestId = i.options.getString("solicitar_objeto");
   const offerN = Math.max(1, i.options.getInteger("cantidad_ofrecida") ?? 1), requestN = Math.max(1, i.options.getInteger("cantidad_solicitada") ?? 1);
   const from = ctx.getUser(gid, i.user.id), to = ctx.getUser(gid, target.id);
+  if (!offerCoins && !requestCoins && !offerId && !requestId) return err(i, "La propuesta debe incluir monedas u objetos.");
   if (from.money < offerCoins || to.money < requestCoins) return err(i, "El saldo actual no cubre la oferta.");
   const a = offerId ? itemById(ctx.objects, offerId) : null, b = requestId ? itemById(ctx.objects, requestId) : null;
   if (offerId && (!a || a.soulbound || (from.inventory?.[offerId] ?? 0) < offerN)) return err(i, "No tienes el objeto ofrecido o está bloqueado.");
@@ -172,6 +176,9 @@ export async function handleV2Component(i,ctx){
 export async function handleV2Message(message,ctx){
   if(!message.guild||message.author.bot)return false;
   ensure(ctx,message.guild.id);
+  let expired=false;
+  for(const [id,t] of Object.entries(ctx.config.tradeSessions)) if(t.expiresAt<=Date.now()){delete ctx.config.tradeSessions[id];expired=true;}
+  if(expired)ctx.saveConfig();
   const prefixes=ctx.config.prefixes[message.guild.id],prefix=prefixes.find(p=>message.content.startsWith(p));
   if(prefix){
     const parts=message.content.slice(prefix.length).trim().split(/\s+/),cmd=(parts.shift()||"").toLowerCase(),u=ctx.getUser(message.guild.id,message.author.id);
@@ -183,10 +190,12 @@ export async function handleV2Message(message,ctx){
     if(cmd==="trade"){await message.reply("🤝 Para intercambiar objetos y monedas usa /trade.");return true;}
     if(cmd){await message.reply("Comando desconocido. Usa "+prefix+"help.");return true;}
   }
-  if(night(ctx,message.guild.id)&&!open(ctx,message.guild.id)){
+  if(night(ctx,message.guild.id)&&!open(ctx,message.guild.id)&&(ctx.config.merchant.cooldowns[message.guild.id]??0)<=Date.now()){
     const chance=Number(ctx.config.merchant.spawnChance??0.003);
     if(Math.random()<Math.min(Math.max(chance,0.0001),0.02)){
-      ctx.config.merchant.guilds[message.guild.id]={expiresAt:Date.now()+600000,channelId:message.channel.id};ctx.saveConfig();
+      ctx.config.merchant.guilds[message.guild.id]={expiresAt:Date.now()+600000,channelId:message.channel.id};
+      ctx.config.merchant.cooldowns[message.guild.id]=Date.now()+21600000;
+      ctx.saveConfig();
       await message.channel.send("🌒 **Una figura encapuchada ha aparecido entre las sombras…**\nEl mercado negro estará disponible durante unos minutos. Usa **/market** antes de que desaparezca.");
     }
   }
