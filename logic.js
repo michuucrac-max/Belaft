@@ -3726,7 +3726,7 @@ ${item.icon} **${item.name}**
 
 📦 Se añadió automáticamente a tu inventario.
 
-Usa **/inventory** para verla.`;
+Usa **/bag** para verla.`;
 
     const dm = await message.author.createDM();
 
