@@ -3664,7 +3664,7 @@ if (now - lastXP >= 30000) {
 
     const gainedXP = getRandom(2, 5);
 
-    const xpMultiplier = (xpuser.tempMultiplierEnd ?? 0) > now ? (xpuser.tempMultiplier ?? 1) : 1;
+    const xpMultiplier = (xpuser.tempMultiplierEnd ?? 0) > now ? Math.max(xpuser.multiplier ?? 1, xpuser.tempMultiplier ?? 1) : (xpuser.multiplier ?? 1);
     xpuser.xp += Math.floor(gainedXP * Math.max(1, xpMultiplier));
 
     saveStatus();
