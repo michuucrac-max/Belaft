@@ -1,11 +1,11 @@
 {
     "channels": {},
     "merchant": {
-    "devMode": true,
-    "nightOnly": true,
-    "defaultSpawnChance": 0.02
-},
-
+        "nightOnly": true,
+        "spawnChance": 0.003,
+        "timeZones": {},
+        "guilds": {}
+    },
     "ranks": [
         "bell",
         "silbato_rojo",
@@ -14,7 +14,6 @@
         "silbato_negro",
         "silbato_blanco"
     ],
-
     "roles": {
         "bell": "Bell",
         "silbato_rojo": "Silbato Rojo",
@@ -24,7 +23,6 @@
         "silbato_blanco": "Silbato Blanco",
         "narehate": "Narehate"
     },
-
     "specialRoles": {
         "mercado_negro": "Mercado Negro",
         "conocedor": "Conocedor",
@@ -36,7 +34,6 @@
         "trillonario": "Trillonario",
         "developer": "Developer"
     },
-
     "rankCosts": {
         "silbato_rojo": 500,
         "silbato_azul": 25000,
