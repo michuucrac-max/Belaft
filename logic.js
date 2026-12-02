@@ -829,57 +829,29 @@ function findGuildRole(guild, rankKey) {
 ========================== */
 
 export async function executeLogic(interaction, client) {
-
     const v2ctx = { config, status, objects, getUser, saveStatus, saveConfig, getRandomObject };
+
+    // Los componentes nuevos se procesan primero.
     if (await handleV2Component(interaction, v2ctx)) return;
     if (await handleV2Slash(interaction, v2ctx)) return;
 
-/* ==========================
-    SELECT MENUS
-========================== */
-
-if (
-    interaction.isChannelSelectMenu() ||
-    interaction.isStringSelectMenu()
-) {
-
-    return handleChannelMenus(interaction);
-
-}
-
-/* ==========================
-       BOTONES
-========================== */
-
-if (interaction.isButton()) {
-
-    // ===== RESTO DE BOTONES =====
-
-    /* ==========================
-            MODALES
-    ========================== */
-
-    if (interaction.isModalSubmit()) {
-
-        return handleModals(interaction);
-
+    // Enrutamiento de interacciones legacy.
+    if (interaction.isChannelSelectMenu() || interaction.isStringSelectMenu()) {
+        return handleChannelMenus(interaction);
     }
 
+    if (interaction.isModalSubmit()) {
+        return handleModals(interaction);
+    }
 
-    /* ==========================
-        SLASH COMMANDS
-    ========================== */
+    if (interaction.isButton()) {
+        return handleButtons(interaction);
+    }
 
-    if (!interaction.isChatInputCommand()) return;
-
-    return handleSlashCommands(interaction, client);
-
+    if (interaction.isChatInputCommand()) {
+        return handleSlashCommands(interaction, client);
+    }
 }
-
-
-/* ==========================
-      SELECT MENUS
-========================== */
 
 async function handleChannelMenus(interaction) {
 
