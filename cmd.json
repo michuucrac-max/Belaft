@@ -285,5 +285,9 @@
         "max_length": 5
       }
     ]
+  },
+  {
+    "name": "crates",
+    "description": "Compra y abre cajas con reliquias del Abismo."
   }
 ]
