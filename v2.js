@@ -175,7 +175,7 @@ function rollCrate(ctx,box){let roll=Math.random()*100,category=box.odds[box.odd
 async function cratesMenu(i,ctx){
  const u=ctx.getUser(i.guild.id,i.user.id);u.crates??={};const options=[];for(const b of BOXES){options.push({label:"Comprar: "+b.name,description:(fmt(b.price)+" monedas · "+b.desc).slice(0,100),value:"buy:"+b.id,emoji:b.emoji});options.push({label:"Abrir: "+b.name,description:"Tienes "+(u.crates[b.id]||0)+" caja(s)",value:"open:"+b.id,emoji:"🔓"});}
  const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("crates_menu:"+i.user.id).setPlaceholder("Comprar o abrir una caja").addOptions(options));
- const embed=new EmbedBuilder().setColor(0x7654a8).setTitle("🎁 Cámara de cajas del Abismo").setDescription("Cada apertura entrega un objeto aleatorio. Ninguna caja garantiza una rareza concreta.").addFields(...BOXES.map(b=>({name:b.emoji+" "+b.name+" · "+fmt(b.price)+" monedas",value:b.desc+"\nGuardadas: **"+(u.crates[b.id]||0)+"**"})),{name:"💰 Tu balance",value:fmt(u.money)+" monedas",inline:true});
+ const embed=new EmbedBuilder().setColor(0x7654a8).setTitle("🎁 Cámara de cajas del Abismo").setDescription("Cada apertura entrega un objeto aleatorio. Ninguna caja garantiza una rareza concreta.").addFields(...BOXES.map(b=>({name:b.emoji+" "+b.name+" · "+fmt(b.price)+" monedas",value:b.desc+"\nProbabilidades: "+b.odds.map(o=>(RARITY[o[0]]?.name||o[0])+" "+o[1]+"%").join(" · ")+"\nGuardadas: **"+(u.crates[b.id]||0)+"**"})),{name:"💰 Tu balance",value:fmt(u.money)+" monedas",inline:true});
  return i.reply({embeds:[embed],components:[row],ephemeral:true});
 }
 async function crateAction(i,ctx){
