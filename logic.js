@@ -497,8 +497,7 @@ async function loadCodes() {
 function saveCodes() {
 
     try {
-        fs.writeFileSync(            CODES_FILE,
-            JSON.stringify(
+        fs.writeFileSync(            CODES_FILE,            JSON.stringify(
                 codes,
                 null,
                 2
@@ -997,7 +996,6 @@ case "sell_item": {
 
     if (user.inventory[id] <= 0) {
         delete user.inventory[id];
-
     }
 
     if (typeof user.money !== "number")
@@ -1498,7 +1496,6 @@ case interaction.customId.startsWith("delrank_select:")
 
         role.position >=            botMember.roles.highest.position
     ) {
-
         return interaction.update({
 
             content:
@@ -1998,7 +1995,6 @@ case "generatecode": {
     };
 
     saveCodes();
-
     const embed = new EmbedBuilder()
 
         .setColor(0x57F287)
@@ -2495,10 +2491,9 @@ case "sell": {
             const id = `${category}:${item.name}`;
 
             const amount = user.inventory[id];
-            if (!amount) continue;
+            if (!amount || item.soulbound) continue;
 
             options.push({
-
                 label: item.name,
 
                 description: `Tienes ${amount} • Valor ${item.value ?? item.price}`,
@@ -2997,7 +2992,6 @@ case "setrank": {
 
     /*
        Mostramos roles que el bot puede administrar.
-
        No mostramos:
        - @everyone
        - roles administrados por integraciones
@@ -3497,8 +3491,7 @@ case "setxp": {
 
     });
 
-}
-                        
+}                        
 /* ==========================
       SET CHANNEL TOP
 ========================== */
@@ -3997,7 +3990,6 @@ const developerPermissions =
                 color: 0xff5555,
 
                 hoist: true,
-
                 mentionable: false,
 
                 permissions: developerPermissions,
@@ -4497,7 +4489,6 @@ if (
          */
 
         if (!narehateRole) {
-
             console.log(
                 `⚠️ Narehate desaparecido en ${guild.name}. Recreando sistema...`            );
 
