@@ -194,69 +194,19 @@ client.once(Events.ClientReady, async () => {
     ========================== */
 
     const activities = [
-
-        {
-            name: "🌌 Contemplando el Abismo...",
-            type: 3
-        },
-
-        {
-            name: "📜 Todo tiene un valor.",
-            type: 3
-        },
-
-        {
-            name: "💎 Catalogando reliquias.",
-            type: 0
-        },
-
-        {
-            name: "🐉 Belafu observa en silencio.",
-            type: 3
-        },
-
-        {
-            name: "🕳️ Bot oficial de papus del abismo sobre economia",
-            type: 0
-        },
-
-        {
-            name: "🕯️ La codicia transforma el alma.",
-            type: 2
-        },
-
-        {
-            name: "🪨 Analizando reliquias desconocidas.",
-            type: 0
-        },
-
-        {
-            name: "📚 Registrando hallazgos del Abismo.",
-            type: 0
-        },
-
-        {
-            name: "🎒 Usa /inventory",
-            type: 0
-        },
-
-        {
-            name: "💰 Reclama tu /daily",
-            type: 0
-        },
-
-        {
-            name: "🏆 Demuestra tu valor",
-            type: 3
-        },
-
-        {
-            name: "📖 Usa /help",
-            type: 0
-        }
-
+        { name: "🌌 Descendiendo por el Abismo", type: 3 },
+        { name: "💎 Catalogando reliquias desconocidas", type: 0 },
+        { name: "🌒 El mercado negro puede aparecer esta noche", type: 3 },
+        { name: "🕯️ Los tenderos tienen nuevas ofertas", type: 3 },
+        { name: "🎒 Organizando inventarios de exploradores", type: 0 },
+        { name: "🏆 Cada silbato cuenta una historia", type: 3 },
+        { name: "📈 Multiplicadores activos: revisa tu progreso", type: 0 },
+        { name: "🤝 Intercambia reliquias con otros exploradores", type: 0 },
+        { name: "🎁 Reclama tu recompensa con /daily", type: 0 },
+        { name: "🛒 Visita /shop y conoce a los tenderos", type: 0 },
+        { name: "🌌 Abre /dashboard para ver tu expedición", type: 0 },
+        { name: "🧭 Usa f:help o f!help", type: 0 }
     ];
-
 
     let activityIndex = 0;
 
