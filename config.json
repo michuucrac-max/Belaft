@@ -4,7 +4,8 @@
         "nightOnly": true,
         "spawnChance": 0.003,
         "timeZones": {},
-        "guilds": {}
+        "guilds": {},
+        "cooldowns": {}
     },
     "ranks": [
         "bell",
