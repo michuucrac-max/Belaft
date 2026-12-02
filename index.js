@@ -204,7 +204,7 @@ client.once(Events.ClientReady, async () => {
         { name: "🤝 Intercambia reliquias con otros exploradores", type: 0 },
         { name: "🎁 Reclama tu recompensa con /daily", type: 0 },
         { name: "🛒 Visita /shop y conoce a los tenderos", type: 0 },
-        { name: "🌌 Abre /dashboard para ver tu expedición", type: 0 },
+        { name: "🌌 Administra Belaft con /dashboard", type: 0 },
         { name: "🧭 Usa f:help o f!help", type: 0 }
     ];
 
