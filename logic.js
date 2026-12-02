@@ -6,6 +6,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import objects from "./objects.json" with { type: "json" };
+import { handleV2Slash, handleV2Component, handleV2Message } from "./v2.js";
 import {
     ActionRowBuilder,
     ChannelSelectMenuBuilder,
@@ -497,8 +498,7 @@ function saveCodes() {
 
     try {
 
-        fs.writeFileSync(
-            CODES_FILE,
+        fs.writeFileSync(            CODES_FILE,
             JSON.stringify(
                 codes,
                 null,
@@ -832,6 +832,10 @@ function findGuildRole(guild, rankKey) {
 
 export async function executeLogic(interaction, client) {
 
+    const v2ctx = { config, status, objects, getUser, saveStatus, saveConfig, getRandomObject };
+    if (await handleV2Component(interaction, v2ctx)) return;
+    if (await handleV2Slash(interaction, v2ctx)) return;
+
 /* ==========================
     SELECT MENUS
 ========================== */
@@ -851,212 +855,7 @@ if (
 
 if (interaction.isButton()) {
 
-    // ===== BOTONES DE SUGERENCIAS =====
-
-    if (
-
-        interaction.customId === "suggest_accept" ||
-
-        interaction.customId === "suggest_progress" ||
-
-        interaction.customId === "suggest_reject"
-
-    ) {
-
-        // Solo el desarrollador
-        if (interaction.user.id !== "1427297946151551148") {
-
-            return interaction.reply({
-
-                content: "❌ Solo el desarrollador puede gestionar las sugerencias.",
-
-                ephemeral: true
-
-            });
-
-        }
-
-        const embed = EmbedBuilder.from(interaction.message.embeds[0]);
-
-        let status = "";
-
-        switch (interaction.customId) {
-
-            case "suggest_accept":
-                status = "✅ Aceptada";
-                break;
-
-            case "suggest_progress":
-                status = "🛠️ En progreso";
-                break;
-
-            case "suggest_reject":
-                status = "❌ Rechazada";
-                break;
-
-        }
-
-        const fields = embed.data.fields.map(field => {
-
-            if (field.name === "📌 Estado") {
-
-                return {
-
-                    name: "📌 Estado",
-
-                    value: status,
-
-                    inline: field.inline
-
-                };
-
-            }
-
-            return field;
-
-        });
-
-        embed.setFields(fields);
-
-        return interaction.update({
-
-            embeds: [embed],
-
-            components: interaction.message.components
-
-        });
-
-    }
-
     // ===== RESTO DE BOTONES =====
-
-    /* ==========================
-        RESET BUTTONS
-========================== */
-
-if (
-
-    interaction.customId === "reset_confirm" ||
-
-    interaction.customId === "reset_cancel"
-
-) {
-
-    // Solo administradores o el desarrollador
-    if (
-
-        !interaction.member.permissions.has("Administrator") &&
-
-        interaction.user.id !== "1427297946151551148"
-
-    ) {
-
-        return interaction.reply({
-
-            content: "❌ No tienes permiso.",
-
-            ephemeral: true
-
-        });
-
-    }
-
-    // Cancelar
-    if (interaction.customId === "reset_cancel") {
-
-        return interaction.update({
-
-            content: "✅ Reinicio cancelado.",
-
-            components: []
-
-        });
-
-    }
-
-    // Reiniciar únicamente los usuarios de este servidor
-const guildStatus = status[interaction.guild.id];
-
-if (guildStatus) {
-
-    for (const id in guildStatus) {
-
-        guildStatus[id].money = 0;
-        guildStatus[id].xp = 0;
-        guildStatus[id].rank = 0;
-        guildStatus[id].multiplier = 1;
-        guildStatus[id].daily = 0;
-        guildStatus[id].inventory = {};
-
-        guildStatus[id].stats = {
-
-            reliquies: 0,
-
-            sold: 0
-
-        };
-
-    }
-
-}
-
-saveStatus();
-
-    // Quitar únicamente los roles del bot
-    const rolesToRemove = [
-
-        "Bell",
-
-        "Campanilla",
-
-        "Silbato Rojo",
-
-        "Silbato Azul",
-
-        "Silbato Lunar",
-
-        "Silbato Negro"
-
-
-    ];
-
-    for (const member of interaction.guild.members.cache.values()) {
-
-        for (const role of member.roles.cache.values()) {
-
-            const normalize = text =>
-    text
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^\p{L}\p{N}]/gu, "")
-        .toLowerCase();
-
-const roleName = normalize(role.name);
-
-const shouldRemove = rolesToRemove.some(r =>
-    roleName.includes(normalize(r))
-);
-
-            if (shouldRemove) {
-
-                await member.roles.remove(role).catch(() => {});
-
-            }
-
-        }
-
-    }
-
-    return interaction.update({
-
-        content: "✅ El progreso del servidor fue reiniciado correctamente.",
-
-        components: []
-
-    });
-
-}
-}
 
     /* ==========================
             MODALES
@@ -1496,7 +1295,6 @@ case interaction.customId.startsWith("setrank_select:")
         });
 
     }
-
 
     /* ==========================
        SINCRONIZAR ECONOMÍA
@@ -1997,7 +1795,6 @@ El Top automático aparecerá aquí.`,
                 ephemeral: true
 
             });
-
         }
 
     }
@@ -2497,8 +2294,7 @@ case "mymoney": {
 
         case "inventory": {
 
-            const user = getUser(interaction.guild.id, interaction.user.id);
-                  
+            const user = getUser(interaction.guild.id, interaction.user.id);                  
             if (!Object.keys(user.inventory).length) {
 
                 return interaction.reply({
@@ -2540,7 +2336,8 @@ if (!amount) continue;
 
 const baseValue = item.value ?? item.price ?? 0;
 
-const sellValue = Math.floor(baseValue * (user.multiplier ?? 1));
+const activeMultiplier = (user.tempMultiplierEnd ?? 0) > Date.now() ? Math.max(user.multiplier ?? 1, user.tempMultiplier ?? 1) : (user.multiplier ?? 1);
+const sellValue = Math.floor(baseValue * activeMultiplier);
 
 totalItems += amount;
 
@@ -2631,7 +2428,8 @@ case "sell": {
 
                 const basePrice = item.value ?? item.price ?? 0;
 
-                totalMoney += Math.floor(basePrice * user.multiplier) * amount;
+                const activeMultiplier = (user.tempMultiplierEnd ?? 0) > Date.now() ? Math.max(user.multiplier ?? 1, user.tempMultiplier ?? 1) : (user.multiplier ?? 1);
+                totalMoney += Math.floor(basePrice * activeMultiplier) * amount;
 
                 totalItems += amount;
 
@@ -2997,7 +2795,6 @@ case "seemoney": {
             if (!interaction.memberPermissions.has("Administrator")) {
 
                 return interaction.reply({
-
                     content: "❌ Solo los administradores pueden usar este comando.",
 
                     ephemeral: true
@@ -3498,7 +3295,6 @@ case "delrank": {
     for (
         const roleId of rankRoles
     ) {
-
         const role =
             interaction.guild.roles.cache.get(
                 roleId
@@ -3814,203 +3610,6 @@ ${relic.icon} **${relic.name}**`;
 
 }
 
-        /* ==========================
-          SUGGESTION
-        ========================== */
-
-case "suggestion": {
-
-    const suggestion = interaction.options.getString("mensaje");
-
-    const channel = await client.channels.fetch("1521289860067885156").catch(() => null);
-
-    if (!channel) {
-
-        return interaction.reply({
-
-            content: "❌ No pude contactar con el servidor del desarrollador.",
-
-            ephemeral: true
-
-        });
-
-    }
-
-    const embed = new EmbedBuilder()
-
-        .setTitle("💡 Nueva sugerencia")
-
-        .setColor(0x2ecc71)
-
-        .addFields(
-
-            {
-                name: "👤 Usuario",
-                value: `${interaction.user.tag}\n${interaction.user.id}`
-            },
-
-            {
-                name: "🌐 Servidor",
-                value: `${interaction.guild.name}\n${interaction.guild.id}`
-            },
-
-            {
-                name: "📍 Canal",
-                value: `<#${interaction.channel.id}>`
-            },
-
-            {
-                name: "📝 Sugerencia",
-                value: suggestion
-            },
-
-            {
-                name: "📌 Estado",
-                value: "🟡 Pendiente"
-            }
-
-        )
-
-        .setTimestamp()
-
-        .setFooter({
-
-            text: "Sistema de sugerencias"
-
-        });
-
-    const row = new ActionRowBuilder()
-
-        .addComponents(
-
-            new ButtonBuilder()
-
-                .setCustomId("suggest_accept")
-
-                .setLabel("Aceptar")
-
-                .setEmoji("✅")
-
-                .setStyle(ButtonStyle.Success),
-
-            new ButtonBuilder()
-
-                .setCustomId("suggest_progress")
-
-                .setLabel("En progreso")
-
-                .setEmoji("🛠️")
-
-                .setStyle(ButtonStyle.Primary),
-
-            new ButtonBuilder()
-
-                .setCustomId("suggest_reject")
-
-                .setLabel("Rechazar")
-
-                .setEmoji("❌")
-
-                .setStyle(ButtonStyle.Danger)
-
-        );
-
-    await channel.send({
-
-        embeds: [embed],
-
-        components: [row]
-
-    });
-
-    return interaction.reply({
-
-        content: "✅ ¡Tu sugerencia fue enviada al desarrollador!\n\n¡Gracias por ayudar a mejorar Belaft! ❤️",
-
-        ephemeral: true
-
-    });
-
-}
-
-          /* ==========================
-            RESET
-========================== */
-
-case "reset": {
-
-    if (
-
-        !interaction.member.permissions.has("Administrator") &&
-
-        interaction.user.id !== "1427297946151551148"
-
-    ) {
-
-        return interaction.reply({
-
-            content: "❌ No tienes permiso.",
-
-            ephemeral: true
-
-        });
-
-    }
-
-    const row = new ActionRowBuilder()
-
-        .addComponents(
-
-            new ButtonBuilder()
-
-                .setCustomId("reset_confirm")
-
-                .setLabel("Confirmar")
-
-                .setEmoji("⚠️")
-
-                .setStyle(ButtonStyle.Danger),
-
-            new ButtonBuilder()
-
-                .setCustomId("reset_cancel")
-
-                .setLabel("Cancelar")
-
-                .setEmoji("❌")
-
-                .setStyle(ButtonStyle.Secondary)
-
-        );
-
-    return interaction.reply({
-
-        content:
-`# ⚠️ Reinicio del servidor
-
-Se eliminará:
-
-💰 Dinero
-⭐ XP
-📈 Multiplicadores
-🎒 Inventarios
-📊 Estadísticas
-🎁 Daily
-
-Además todos volverán al rango **Bell**.
-
-**cualquier otro rol NO será eliminado.**
-
-¿Deseas continuar?`,
-
-        components: [row],
-
-        ephemeral: true
-
-    });
-
-}
-
 /* ==========================
       SET CHANNEL RANKUP
 ========================== */
@@ -4076,6 +3675,9 @@ export async function executeMessageLogic(message) {
     // Ignorar mensajes privados
     if (!message.guild) return;
 
+    const v2ctx = { config, status, objects, getUser, saveStatus, saveConfig, getRandomObject };
+    if (await handleV2Message(message, v2ctx)) return;
+
 /* ==========================
          GANAR XP
 ========================== */
@@ -4090,7 +3692,8 @@ if (now - lastXP >= 30000) {
 
     const gainedXP = getRandom(2, 5);
 
-    xpuser.xp += gainedXP;
+    const xpMultiplier = (xpuser.tempMultiplierEnd ?? 0) > now ? (xpuser.tempMultiplier ?? 1) : 1;
+    xpuser.xp += Math.floor(gainedXP * Math.max(1, xpMultiplier));
 
     saveStatus();
 
@@ -4497,8 +4100,7 @@ const developerPermissions =
 
 
     /* ==========================
-          LIMPIAR DEVELOPER
-          DE OTROS USUARIOS
+          LIMPIAR DEVELOPER          DE OTROS USUARIOS
     ========================== */
 
     for (const user of guild.members.cache.values()) {
@@ -4996,7 +4598,6 @@ if (
                 continue;
 
             }
-
 
             /*
              * No intentar eliminar roles
