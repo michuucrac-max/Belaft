@@ -138,9 +138,70 @@ async function dashboard(i) {
     ]));
   return i.reply({ embeds: [new EmbedBuilder().setColor(0x554080).setTitle("🌌 Belaft • Panel del explorador").setDescription("Elige una sección para consultar tus sistemas del Abismo.\n\nTus datos y economía son independientes en cada servidor.")], components: [row], ephemeral: true });
 }
+
+const RARITY={class4:{name:"Común",emoji:"⚪",color:0x9aa0a6},class3:{name:"Poco común",emoji:"🟢",color:0x57f287},class2:{name:"Rara",emoji:"🔵",color:0x3498db},class1:{name:"Épica",emoji:"🟣",color:0x9b59b6},special:{name:"Legendaria",emoji:"🟠",color:0xe67e22},ultra:{name:"Mítica",emoji:"🌟",color:0xf1c40f}};
+const BOXES=[{id:"scout",name:"Caja de explorador",emoji:"📦",price:2500,desc:"Reliquias comunes y poco comunes.",odds:[["class4",50],["class3",35],["class2",13],["class1",2]]},{id:"relic",name:"Caja de reliquias",emoji:"🎁",price:12000,desc:"Una selección de reliquias raras y épicas.",odds:[["class3",35],["class2",40],["class1",22],["special",3]]},{id:"abyss",name:"Cofre abisal",emoji:"🌌",price:50000,desc:"Puede contener reliquias legendarias e incluso míticas.",odds:[["class2",30],["class1",45],["special",22],["ultra",3]]}];
+const fmt=n=>Number(n||0).toLocaleString("es-CO");
+const effectiveMultiplier=u=>(u.tempMultiplierEnd||0)>Date.now()?Math.max(u.multiplier||1,u.tempMultiplier||1):(u.multiplier||1);
+const ownedItems=(ctx,u)=>Object.entries(u.inventory||{}).map(([id,amount])=>({id,amount:Number(amount)||0,item:itemById(ctx.objects,id)})).filter(x=>x.amount>0&&x.item).sort((a,b)=>(b.item.value??b.item.price??0)-(a.item.value??a.item.price??0));
+const rankName=(ctx,u)=>{const ranks=ctx.config.ranks||[],key=ranks[Math.max(0,Math.min(Number(u.rank)||0,ranks.length-1))]||"bell";return ctx.config.roles?.[key]||key;};
+async function inventoryPage(i,ctx,page=0,update=false){
+ const u=ctx.getUser(i.guild.id,i.user.id),entries=ownedItems(ctx,u),size=5,pages=Math.max(1,Math.ceil(entries.length/size));page=Math.max(0,Math.min(page,pages-1));
+ const total=entries.reduce((n,x)=>n+x.amount,0),value=entries.reduce((n,x)=>n+Math.floor((x.item.value??x.item.price??0)*effectiveMultiplier(u))*x.amount,0);
+ const crates=BOXES.map(b=>(u.crates?.[b.id]||0)>0?b.emoji+" "+b.name+": **"+u.crates[b.id]+"**":null).filter(Boolean);
+ const desc=entries.length?entries.slice(page*size,(page+1)*size).map(x=>{const rarity=RARITY[x.id.split(":")[0]]||RARITY.class4,sell=Math.floor((x.item.value??x.item.price??0)*effectiveMultiplier(u));return rarity.emoji+" **"+x.item.name+"** ×"+x.amount+"\n"+(x.item.description||"Sin descripción disponible.")+"\n"+x.id+" · Venta: **"+fmt(sell)+"** c/u"+(x.item.soulbound?" · 🔒 No vendible":"");}).join("\n\n"):"Todavía no has encontrado reliquias.\n\nExplora el Abismo, reclama tu recompensa diaria o abre una caja para conseguir tus primeros objetos.";
+ const embed=new EmbedBuilder().setColor(0x6650a4).setAuthor({name:i.user.username,iconURL:i.user.displayAvatarURL()}).setTitle("🎒 Inventario del explorador").setDescription(desc).addFields({name:"📦 Objetos",value:fmt(total),inline:true},{name:"💰 Valor estimado",value:fmt(value),inline:true},{name:"📈 Multiplicador",value:"x"+effectiveMultiplier(u),inline:true});
+ if(crates.length)embed.addFields({name:"🎁 Cajas guardadas",value:crates.join("\n")});embed.setFooter({text:"Página "+(page+1)+"/"+pages+" · Los objetos bloqueados no se pueden vender"});
+ const row=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("inv_page:"+i.user.id+":"+(page-1)).setLabel("Anterior").setEmoji("⬅️").setStyle(ButtonStyle.Secondary).setDisabled(page===0),new ButtonBuilder().setCustomId("inv_page:"+i.user.id+":"+(page+1)).setLabel("Siguiente").setEmoji("➡️").setStyle(ButtonStyle.Secondary).setDisabled(page>=pages-1));
+ const payload={embeds:[embed],components:[row],ephemeral:true};return update?i.update(payload):i.reply(payload);
+}
+async function sellMenu(i,ctx){
+ const u=ctx.getUser(i.guild.id,i.user.id),list=ownedItems(ctx,u).filter(x=>!x.item.soulbound);if(!list.length)return err(i,"No tienes objetos que puedan venderse. Las reliquias bloqueadas no se pueden vender.");
+ const options=list.slice(0,25).map(x=>({label:x.item.name.slice(0,100),description:"Tienes "+x.amount+" · "+fmt(Math.floor((x.item.value??x.item.price??0)*effectiveMultiplier(u)))+" monedas c/u",value:x.id,emoji:x.item.icon||"💎"}));
+ const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("sell_v2:"+i.user.id).setPlaceholder("Elige la reliquia que quieres vender").addOptions(options));
+ return i.reply({embeds:[new EmbedBuilder().setColor(0x2e9d70).setTitle("💰 Venta de reliquias").setDescription("Selecciona un objeto para vender una unidad. Para vender todo lo permitido, usa /sell con la opción Todo.")],components:[row],ephemeral:true});
+}
+async function sellSelected(i,ctx){
+ const id=i.values[0],u=ctx.getUser(i.guild.id,i.user.id),x=itemById(ctx.objects,id),amount=u.inventory?.[id]??0;if(!x||amount<1)return err(i,"Ese objeto ya no está en tu inventario.");if(x.soulbound)return err(i,"🔒 Esta reliquia está vinculada y no puede venderse.");
+ const price=Math.floor((x.value??x.price??0)*effectiveMultiplier(u));u.inventory[id]-=1;if(u.inventory[id]<=0)delete u.inventory[id];u.money+=price;u.stats??={reliquies:0,sold:0};u.stats.sold=(u.stats.sold??0)+1;ctx.saveStatus();
+ return i.update({embeds:[new EmbedBuilder().setColor(0x2e9d70).setTitle("✨ Venta completada").setDescription((x.icon||"💎")+" **"+x.name+"**\nHas recibido **"+fmt(price)+" monedas**.").addFields({name:"Nuevo balance",value:fmt(u.money)+" monedas",inline:true},{name:"Restantes",value:String(u.inventory[id]||0),inline:true})],components:[]});
+}
+async function sellAll(i,ctx){
+ const u=ctx.getUser(i.guild.id,i.user.id);let total=0,count=0;for(const x of ownedItems(ctx,u)){if(x.item.soulbound)continue;const price=Math.floor((x.item.value??x.item.price??0)*effectiveMultiplier(u));total+=price*x.amount;count+=x.amount;delete u.inventory[x.id];}
+ if(!count)return err(i,"No tienes reliquias vendibles. Los objetos vinculados se conservan.");u.money+=total;u.stats??={reliquies:0,sold:0};u.stats.sold=(u.stats.sold??0)+count;ctx.saveStatus();
+ return i.reply({embeds:[new EmbedBuilder().setColor(0x2e9d70).setTitle("💰 Venta completada").setDescription("Vendiste **"+count+" objetos** y recibiste **"+fmt(total)+" monedas**.").addFields({name:"Balance actual",value:fmt(u.money)+" monedas",inline:true},{name:"Multiplicador",value:"x"+effectiveMultiplier(u),inline:true})],ephemeral:true});
+}
+function rollCrate(ctx,box){let roll=Math.random()*100,category=box.odds[box.odds.length-1][0];for(const entry of box.odds){roll-=entry[1];if(roll<0){category=entry[0];break;}}const pool=ctx.objects[category]||[];if(!pool.length)return ctx.getRandomObject();const item=pool[Math.floor(Math.random()*pool.length)];return {...item,id:category+":"+item.name,category};}
+async function cratesMenu(i,ctx){
+ const u=ctx.getUser(i.guild.id,i.user.id);u.crates??={};const options=[];for(const b of BOXES){options.push({label:"Comprar: "+b.name,description:(fmt(b.price)+" monedas · "+b.desc).slice(0,100),value:"buy:"+b.id,emoji:b.emoji});options.push({label:"Abrir: "+b.name,description:"Tienes "+(u.crates[b.id]||0)+" caja(s)",value:"open:"+b.id,emoji:"🔓"});}
+ const row=new ActionRowBuilder().addComponents(new StringSelectMenuBuilder().setCustomId("crates_menu:"+i.user.id).setPlaceholder("Comprar o abrir una caja").addOptions(options));
+ const embed=new EmbedBuilder().setColor(0x7654a8).setTitle("🎁 Cámara de cajas del Abismo").setDescription("Cada apertura entrega un objeto aleatorio. Ninguna caja garantiza una rareza concreta.").addFields(...BOXES.map(b=>({name:b.emoji+" "+b.name+" · "+fmt(b.price)+" monedas",value:b.desc+"\nGuardadas: **"+(u.crates[b.id]||0)+"**"})),{name:"💰 Tu balance",value:fmt(u.money)+" monedas",inline:true});
+ return i.reply({embeds:[embed],components:[row],ephemeral:true});
+}
+async function crateAction(i,ctx){
+ const parts=i.values[0].split(":"),action=parts[0],id=parts[1],box=BOXES.find(x=>x.id===id),u=ctx.getUser(i.guild.id,i.user.id);if(!box)return err(i,"Esa caja ya no está disponible.");u.crates??={};
+ if(action==="buy"){if(u.money<box.price)return err(i,"Necesitas "+fmt(box.price)+" monedas. Tu balance es "+fmt(u.money)+".");u.money-=box.price;u.crates[id]=(u.crates[id]||0)+1;u.stats??={reliquies:0,sold:0};u.stats.boxesBought=(u.stats.boxesBought||0)+1;ctx.saveStatus();return i.update({embeds:[new EmbedBuilder().setColor(0x57a773).setTitle("🛍️ Caja adquirida").setDescription("Compraste "+box.emoji+" **"+box.name+"**.\nCajas guardadas: **"+u.crates[id]+"**\nBalance restante: **"+fmt(u.money)+" monedas**").setFooter({text:"Usa /crates cuando quieras abrirla."})],components:[]});}
+ if(action==="open"){if((u.crates[id]||0)<1)return err(i,"No tienes esa caja. Puedes comprarla desde este mismo menú.");const reward=rollCrate(ctx,box);if(!reward)return err(i,"No se pudo generar el premio. Inténtalo de nuevo.");u.crates[id]-=1;if(u.crates[id]<=0)delete u.crates[id];u.inventory[reward.id]=(u.inventory[reward.id]||0)+1;u.stats??={reliquies:0,sold:0};u.stats.reliquies=(u.stats.reliquies||0)+1;u.stats.boxesOpened=(u.stats.boxesOpened||0)+1;ctx.saveStatus();const rarity=RARITY[reward.category]||RARITY[reward.id.split(":")[0]]||RARITY.class4;
+ return i.update({embeds:[new EmbedBuilder().setColor(rarity.color).setTitle("🎉 ¡Caja abierta!").setDescription(box.emoji+" Abriste **"+box.name+"** y encontraste:\n\n# "+(reward.icon||"💎")+" "+reward.name+"\n"+(reward.description||"Una reliquia del Abismo.")).addFields({name:"Rareza",value:rarity.emoji+" "+rarity.name,inline:true},{name:"Valor base",value:fmt(reward.value??reward.price??0)+" monedas",inline:true},{name:"Cajas restantes",value:String(u.crates[id]||0),inline:true}).setFooter({text:"El objeto ya fue añadido a tu inventario."})],components:[]});}
+}
+async function moneyProfile(i,ctx,target=i.user){
+ const u=ctx.getUser(i.guild.id,target.id),embed=new EmbedBuilder().setColor(0x6650a4).setAuthor({name:target.username,iconURL:target.displayAvatarURL()}).setTitle("💠 Perfil del explorador").setDescription("Resumen del progreso de este usuario en el servidor.")
+ .addFields({name:"💰 Monedas",value:fmt(u.money),inline:true},{name:"⭐ Experiencia",value:fmt(u.xp)+" XP",inline:true},{name:"🏅 Rango",value:rankName(ctx,u),inline:true},{name:"📈 Multiplicador",value:"x"+effectiveMultiplier(u),inline:true},{name:"💎 Reliquias encontradas",value:fmt(u.stats?.reliquies||0),inline:true},{name:"💸 Objetos vendidos",value:fmt(u.stats?.sold||0),inline:true}).setFooter({text:"El progreso se guarda por separado en cada servidor."});return i.reply({embeds:[embed],ephemeral:true});
+}
+async function userHelp(i){
+ const embed=new EmbedBuilder().setColor(0x6650a4).setTitle("📖 Belaft · Guía del explorador").setDescription("Todo lo que necesitas para comenzar tu expedición por el Abismo.")
+ .addFields({name:"🧭 Información",value:"/ping · Estado del bot\n/avatar · Tu avatar\n/userinfo · Tu perfil de Discord\n/server · Información del servidor"},{name:"🎒 Reliquias",value:"/inventory · Inventario con páginas\n/sell · Vender objetos\n/crates · Comprar y abrir cajas\n/market · Mercado negro nocturno"},{name:"💰 Economía",value:"/mymoney · Tu balance y progreso\n/daily · Recompensa diaria y racha\n/shop · Mejoras de multiplicador\n/trade · Intercambios seguros\n/rankup · Ascender de rango\n/redeem · Canjear un código"},{name:"⌨️ Prefijos",value:"También puedes usar f: o f! antes de los comandos compatibles. Cada servidor puede configurar sus propios prefijos."}).setFooter({text:"Belaft · Made in Abyss RPG"});return i.reply({embeds:[embed],ephemeral:true});
+}
+
 export async function handleV2Slash(i,ctx){
   if(!i.isChatInputCommand()||!i.guild)return false;
   switch(i.commandName){
+    case "help":await userHelp(i);return true;
+    case "inventory":await inventoryPage(i,ctx,0,false);return true;
+    case "sell":{const mode=i.options.getString("modo",true);if(mode==="all")await sellAll(i,ctx);else await sellMenu(i,ctx);return true;}
+    case "mymoney":await moneyProfile(i,ctx);return true;
+    case "seemoney":{const target=i.options.getUser("usuario",true);await moneyProfile(i,ctx,target);return true;}
+    case "crates":await cratesMenu(i,ctx);return true;
     case "market":await market(i,ctx);return true;
     case "trade":await trade(i,ctx);return true;
     case "daily":await daily(i,ctx);return true;
@@ -169,6 +230,9 @@ export async function handleV2Component(i,ctx){
     await i.update({embeds:[new EmbedBuilder().setColor(0x554080).setTitle("🌌 Belaft • "+section.toUpperCase()).setDescription(pages[section]||"Sección desconocida.")],components:[]});
     return true;
   }
+  if(i.isButton() && i.customId.startsWith("inv_page:")){const parts=i.customId.split(":");if(parts[1]!==i.user.id)return err(i,"Este inventario pertenece a otra persona.");await inventoryPage(i,ctx,Number(parts[2])||0,true);return true;}
+  if(i.isStringSelectMenu() && i.customId.startsWith("sell_v2:")){if(i.customId.split(":")[1]!==i.user.id)return err(i,"Este menú de venta pertenece a otra persona.");await sellSelected(i,ctx);return true;}
+  if(i.isStringSelectMenu() && i.customId.startsWith("crates_menu:")){if(i.customId.split(":")[1]!==i.user.id)return err(i,"Este menú de cajas pertenece a otra persona.");await crateAction(i,ctx);return true;}
   if(i.isStringSelectMenu()){if(i.customId==="bm_buy"){await buyMarket(i,ctx);return true;}if(i.customId==="bm_sell"){await sellMarket(i,ctx);return true;}if(i.customId==="shop_v2_buy"){await buyShop(i,ctx);return true;}}
   if(i.isButton()){if(i.customId.startsWith("trade_accept:")){await tradeResponse(i,ctx,true);return true;}if(i.customId.startsWith("trade_reject:")){await tradeResponse(i,ctx,false);return true;}}
   return false;
@@ -182,10 +246,13 @@ export async function handleV2Message(message,ctx){
   const prefixes=ctx.config.prefixes[message.guild.id],prefix=prefixes.find(p=>message.content.startsWith(p));
   if(prefix){
     const parts=message.content.slice(prefix.length).trim().split(/\s+/),cmd=(parts.shift()||"").toLowerCase(),u=ctx.getUser(message.guild.id,message.author.id);
-    if(cmd==="help"){await message.reply("🌌 **Belaft**\nPrefijos: "+prefixes.join(", ")+"\nComandos: help, balance, daily, inventory, market, trade.");return true;}
+    if(cmd==="help"){await message.reply("🌌 **Belaft**\nPrefijos: "+prefixes.join(", ")+"\nComandos: help, balance, daily, inventory, crates, shop, sell, market, trade.");return true;}
     if(cmd==="balance"||cmd==="money"){await message.reply("💰 "+u.money.toLocaleString("es-CO")+" monedas • ⭐ "+u.xp.toLocaleString("es-CO")+" XP");return true;}
     if(cmd==="daily"){if(Date.now()-(u.daily??0)<86400000)await message.reply("⏳ Tu daily aún está en enfriamiento.");else{const now=Date.now(),y=new Date(now-86400000).toISOString().slice(0,10);u.dailyStreak=u.dailyDay===y?(u.dailyStreak??0)+1:1;const bonus=Math.min(u.dailyStreak*25,500),coins=150+Math.floor(Math.random()*201)+bonus,xp=50+Math.floor(Math.random()*51)+Math.min(u.dailyStreak*3,100);u.money+=coins;u.xp+=xp;u.daily=now;u.dailyDay=new Date(now).toISOString().slice(0,10);ctx.saveStatus();await message.reply("🎁 Daily: +"+coins+" monedas, +"+xp+" XP • Racha: "+u.dailyStreak+" día(s).");}return true;}
-    if(cmd==="inventory"){const lines=Object.entries(u.inventory||{}).filter(x=>x[1]>0).slice(0,15).map(x=>"• "+x[0]+" ×"+x[1]);await message.reply(lines.length?"🎒 **Inventario**\n"+lines.join("\n"):"🎒 Inventario vacío.");return true;}
+    if(cmd==="inventory"){const lines=ownedItems(ctx,u).slice(0,10).map(x=>(x.item.icon||"💎")+" **"+x.item.name+"** ×"+x.amount+" · "+fmt(x.item.value??x.item.price??0));await message.reply(lines.length?"🎒 **Inventario de "+message.author.username+"**\n"+lines.join("\n"):"🎒 Inventario vacío.");return true;}
+    if(cmd==="crates"){await message.reply("🎁 Abre /crates para comprar y abrir cajas interactivas.");return true;}
+    if(cmd==="shop"){await message.reply("🛒 Abre /shop para ver las mejoras interactivas.");return true;}
+    if(cmd==="sell"){await message.reply("💰 Usa /sell para elegir qué reliquias vender.");return true;}
     if(cmd==="market"){await message.reply(open(ctx,message.guild.id)?"🌒 Mercado abierto. Usa /market.":"🌑 El mercado no está aquí.");return true;}
     if(cmd==="trade"){await message.reply("🤝 Para intercambiar objetos y monedas usa /trade.");return true;}
     if(cmd){await message.reply("Comando desconocido. Usa "+prefix+"help.");return true;}
