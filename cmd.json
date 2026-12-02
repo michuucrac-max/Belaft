@@ -121,19 +121,6 @@
     ]
   },
   {
-    "name": "suggestion",
-    "description": "Enviar una sugerencia al desarrollador.",
-    "options": [
-      {
-        "name": "mensaje",
-        "description": "Escribe tu sugerencia",
-        "type": 3,
-        "required": true,
-        "max_length": 1000
-      }
-    ]
-  },
-  {
     "name": "setchanneltop",
     "description": "Configurar el canal del ranking.",
     "default_member_permissions": "8"
@@ -141,11 +128,6 @@
   {
     "name": "daily",
     "description": "Reclama tu recompensa diaria."
-  },
-  {
-    "name": "reset",
-    "description": "Reinicia el progreso del servidor.",
-    "default_member_permissions": "8"
   },
   {
     "name": "setchannelrankup",
@@ -187,12 +169,12 @@
     "description": "Quita un rango a un usuario.",
     "default_member_permissions": "8",
     "options": [
-        {
-            "name": "usuario",
-            "description": "Usuario al que se le quitará el rango.",
-            "type": 6,
-            "required": true
-        }
+      {
+        "name": "usuario",
+        "description": "Usuario al que se le quitará el rango.",
+        "type": 6,
+        "required": true
+      }
     ]
   },
   {
@@ -205,6 +187,102 @@
         "description": "Usuario al que se le cambiará el rango.",
         "type": 6,
         "required": true
+      }
+    ]
+  },
+  {
+    "name": "dashboard",
+    "description": "Abre el panel interactivo de Belaft."
+  },
+  {
+    "name": "market",
+    "description": "Visita el mercado negro si el comerciante ha aparecido."
+  },
+  {
+    "name": "trade",
+    "description": "Propón un intercambio seguro de monedas y objetos.",
+    "options": [
+      {
+        "name": "usuario",
+        "description": "Usuario con quien intercambiar",
+        "type": 6,
+        "required": true
+      },
+      {
+        "name": "ofrecer_monedas",
+        "description": "Monedas que ofreces",
+        "type": 4,
+        "required": false,
+        "min_value": 0
+      },
+      {
+        "name": "solicitar_monedas",
+        "description": "Monedas que solicitas",
+        "type": 4,
+        "required": false,
+        "min_value": 0
+      },
+      {
+        "name": "ofrecer_objeto",
+        "description": "ID del objeto que ofreces (usa /inventory)",
+        "type": 3,
+        "required": false,
+        "max_length": 100
+      },
+      {
+        "name": "cantidad_ofrecida",
+        "description": "Cantidad del objeto ofrecido",
+        "type": 4,
+        "required": false,
+        "min_value": 1
+      },
+      {
+        "name": "solicitar_objeto",
+        "description": "ID del objeto que solicitas",
+        "type": 3,
+        "required": false,
+        "max_length": 100
+      },
+      {
+        "name": "cantidad_solicitada",
+        "description": "Cantidad del objeto solicitado",
+        "type": 4,
+        "required": false,
+        "min_value": 1
+      }
+    ]
+  },
+  {
+    "name": "prefix",
+    "description": "Configura los prefijos de este servidor.",
+    "default_member_permissions": "8",
+    "options": [
+      {
+        "name": "accion",
+        "description": "Qué deseas hacer",
+        "type": 3,
+        "required": true,
+        "choices": [
+          {
+            "name": "Ver prefijos",
+            "value": "list"
+          },
+          {
+            "name": "Añadir prefijo",
+            "value": "add"
+          },
+          {
+            "name": "Eliminar prefijo",
+            "value": "remove"
+          }
+        ]
+      },
+      {
+        "name": "prefijo",
+        "description": "Prefijo que deseas añadir o eliminar",
+        "type": 3,
+        "required": false,
+        "max_length": 5
       }
     ]
   }
