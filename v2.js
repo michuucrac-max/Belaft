@@ -188,6 +188,29 @@ async function moneyProfile(i,ctx,target=i.user){
  const u=ctx.getUser(i.guild.id,target.id),embed=new EmbedBuilder().setColor(0x6650a4).setAuthor({name:target.username,iconURL:target.displayAvatarURL()}).setTitle("💠 Perfil del explorador").setDescription("Resumen del progreso de este usuario en el servidor.")
  .addFields({name:"💰 Monedas",value:fmt(u.money),inline:true},{name:"⭐ Experiencia",value:fmt(u.xp)+" XP",inline:true},{name:"🏅 Rango",value:rankName(ctx,u),inline:true},{name:"📈 Multiplicador",value:"x"+effectiveMultiplier(u),inline:true},{name:"💎 Reliquias encontradas",value:fmt(u.stats?.reliquies||0),inline:true},{name:"💸 Objetos vendidos",value:fmt(u.stats?.sold||0),inline:true}).setFooter({text:"El progreso se guarda por separado en cada servidor."});return i.reply({embeds:[embed],ephemeral:true});
 }
+
+async function discordInfo(i,kind){
+ if(kind==="ping"){
+  const ping=Math.max(0,Math.round(i.client.ws.ping||0));
+  return i.reply({embeds:[new EmbedBuilder().setColor(0x57a773).setTitle("🏓 Belaft está activo").setDescription("La expedición continúa sin interrupciones.").addFields({name:"🌐 Latencia",value:ping+" ms",inline:true},{name:"⚡ Estado",value:"Operativo",inline:true})],ephemeral:true});
+ }
+ if(kind==="avatar"){
+  const avatar=i.user.displayAvatarURL({size:1024});
+  return i.reply({embeds:[new EmbedBuilder().setColor(0x6650a4).setTitle("🖼️ Avatar de "+i.user.username).setImage(avatar).setURL(avatar)],ephemeral:true});
+ }
+ if(kind==="userinfo"){
+  const member=await i.guild.members.fetch(i.user.id).catch(()=>null),created=Math.floor(i.user.createdTimestamp/1000),joined=member?.joinedTimestamp?Math.floor(member.joinedTimestamp/1000):null;
+  const roles=member?member.roles.cache.filter(r=>r.id!==i.guild.id).map(r=>r.toString()).slice(0,8):[];
+  const embed=new EmbedBuilder().setColor(0x6650a4).setAuthor({name:i.user.tag,iconURL:i.user.displayAvatarURL()}).setTitle("👤 Perfil de Discord").setThumbnail(i.user.displayAvatarURL({size:512})).addFields({name:"🆔 Usuario",value:i.user.id,inline:false},{name:"📅 Cuenta creada",value:"<t:"+created+":D>",inline:true},{name:"📥 Se unió",value:joined?"<t:"+joined+":D>":"No disponible",inline:true},{name:"🎭 Roles",value:roles.length?roles.join(" "):"Sin roles adicionales",inline:false});
+  return i.reply({embeds:[embed],ephemeral:true});
+ }
+ if(kind==="server"){
+  const g=i.guild,owner=await g.fetchOwner().catch(()=>null),created=Math.floor(g.createdTimestamp/1000);
+  const embed=new EmbedBuilder().setColor(0x6650a4).setTitle("🌐 "+g.name).setThumbnail(g.iconURL({size:512})).addFields({name:"👥 Miembros",value:fmt(g.memberCount),inline:true},{name:"💬 Canales",value:fmt(g.channels.cache.size),inline:true},{name:"🎭 Roles",value:fmt(g.roles.cache.size),inline:true},{name:"👑 Propietario",value:owner?owner.user.tag:"No disponible",inline:true},{name:"📅 Creado",value:"<t:"+created+":D>",inline:true},{name:"🆔 ID",value:g.id,inline:true});
+  return i.reply({embeds:[embed],ephemeral:true});
+ }
+}
+
 async function userHelp(i){
  const embed=new EmbedBuilder().setColor(0x6650a4).setTitle("📖 Belaft · Guía del explorador").setDescription("Todo lo que necesitas para comenzar tu expedición por el Abismo.")
  .addFields({name:"🧭 Información",value:"/ping · Estado del bot\n/avatar · Tu avatar\n/userinfo · Tu perfil de Discord\n/server · Información del servidor"},{name:"🎒 Reliquias",value:"/inventory · Inventario con páginas\n/sell · Vender objetos\n/crates · Comprar y abrir cajas\n/market · Mercado negro nocturno"},{name:"💰 Economía",value:"/mymoney · Tu balance y progreso\n/daily · Recompensa diaria y racha\n/shop · Mejoras de multiplicador\n/trade · Intercambios seguros\n/rankup · Ascender de rango\n/redeem · Canjear un código"},{name:"⌨️ Prefijos",value:"También puedes usar f: o f! antes de los comandos compatibles. Cada servidor puede configurar sus propios prefijos."}).setFooter({text:"Belaft · Made in Abyss RPG"});return i.reply({embeds:[embed],ephemeral:true});
@@ -196,6 +219,10 @@ async function userHelp(i){
 export async function handleV2Slash(i,ctx){
   if(!i.isChatInputCommand()||!i.guild)return false;
   switch(i.commandName){
+    case "ping":await discordInfo(i,"ping");return true;
+    case "avatar":await discordInfo(i,"avatar");return true;
+    case "userinfo":await discordInfo(i,"userinfo");return true;
+    case "server":await discordInfo(i,"server");return true;
     case "help":await userHelp(i);return true;
     case "inventory":await inventoryPage(i,ctx,0,false);return true;
     case "sell":{const mode=i.options.getString("modo",true);if(mode==="all")await sellAll(i,ctx);else await sellMenu(i,ctx);return true;}
