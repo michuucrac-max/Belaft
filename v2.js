@@ -287,7 +287,7 @@ export async function handleV2Component(i,ctx){
  const owner=(id)=>id===i.user.id;
  if(i.isStringSelectMenu()&&i.customId.startsWith("bel_dashboard:")){
   const id=i.customId.split(":")[1];if(!owner(id))return err(i,"Este panel pertenece a otra persona.");if(!adminCheck(i))return err(i,"Solo administradores pueden usar el dashboard.");
-  await dashboardPanel(i,ctx,i.values[0]);return true;
+  await dashboardPanel(i,ctx,i.values[0],null,true);return true;
  }
  if(i.isStringSelectMenu()&&i.customId.startsWith("bel_dash_rank:")){
   const id=i.customId.split(":")[1];if(!owner(id)||!adminCheck(i))return err(i,"No tienes acceso a este panel.");await dashboardPanel(i,ctx,"ranks",i.values[0],true);return true;
